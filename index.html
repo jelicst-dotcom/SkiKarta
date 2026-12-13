@@ -117,13 +117,39 @@
   .shopt { display:block; margin:6px 0; font-size:14px; }
   .marks { display:grid; grid-template-columns:repeat(4, 1fr); gap:8px; margin-top:10px; }
   .marks button { padding:10px 4px; font-size:14px; }
+
+  /* 3.11 • pristup prema zadatku uz očuvane rezultate i otvorene kontrole */
+  :root {--ink:#061c34; --amber:#e5fa38; --muted:#415b72; --snow:#f1f5f8; --line:#d5e0e9;}
+  header {padding:23px max(18px,calc((100% - 732px)/2)) 19px;}
+  header .brand {font-size:26px;letter-spacing:-.04em;font-style:italic;}
+  header .brand svg {width:44px; height:23px;}
+  header .lang {font-style:normal;}
+  header p {line-height:1.5;color:#c1d9ea;}
+  .brand small {font-size:11px; font-style:normal; font-weight:600; color:#bcdced;letter-spacing:.04em}
+  .primary, .dark, .file {font-weight:730;}
+  .file {color:#0a47a0;background:#e8f1ff; border:1px dashed #7099c7;}
+  .card {border:1px solid #dfe7ed;box-shadow:0 3px 8px #08294907;border-radius:16px;}
+  .style.on {outline:3px solid #154ace;}
+  .style[data-n="46"] .lbl, .style[data-n="47"] .lbl,.style[data-n="48"] .lbl,.style[data-n="49"] .lbl {color:#174cbe;}
+  .modebar {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:#dce7f0;position:sticky;top:3px;z-index:6;}
+  .modebar button {padding:11px 1px; border-radius:11px;color:#213e5c;background:transparent;font-size:clamp(12px,3.55vw,15px);}
+  .modebar button[aria-pressed=true] {background:var(--ink);color:var(--amber);}
+  .offview, [hidden] {display:none!important;}
+  #series {margin:14px 0 0;background:#062544;color:#e5fa38;}
+  .alert311 {background:#fff1d2;color:#632d09;padding:13px;border-left:4px solid #c2600e;font-size:14px;line-height:1.4;border-radius:6px;margin:12px 0;}
+  #tripDays .drow {display:flex; gap:9px;justify-content:space-between;align-items:baseline;color:#425870;font-size:14px;line-height:1.35;padding:9px 0;border-bottom:1px solid #dfe6ee;}
+  #tripDays b {color:#061c34;white-space:nowrap; font-variant-numeric:tabular-nums;}
+  #offCheck {font-size:13px;width:auto;padding:8px 11px;margin-top:8px;border-radius:8px}
+  .seriescredit {font-size:13px;margin:10px 0 4px;color:#425870}
+  :focus-visible {outline-color:#3266ee!important;}
+  #gpxHint {display:block;margin:4px 0 12px;}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
-    <svg viewBox="0 0 112 112" aria-hidden="true"><rect width="112" height="112" rx="28" fill="#ffffff22"/><path d="M32 22 L44 34 L48 46 L55 58 L66 66 L76 74 L80 84 L84 92" fill="none" stroke="#ffb020" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/></svg>
-    SkiKarta
+    <svg viewBox="0 0 61 31" aria-hidden="true"><path fill="#E5FA38" d="M0 31L18 0H32L14 31Z M20 31L38 0H52L34 31Z M37 31L50 9L61 31Z"/></svg>
+    SkiKarta <small>3.11</small>
     <div class="lang" role="group" aria-label="Jezik / Language">
       <button type="button" id="langHr" data-lang="hr">HR</button><button type="button" id="langEn" data-lang="en">EN</button>
     </div>
@@ -131,13 +157,21 @@
   <p data-i="sub">Izvještaj i poster skijaškog dana iz GPX-a. Sve se računa na ovom uređaju.</p>
 </header>
 <main>
+  <nav class="modebar" aria-label="SkiKarta">
+    <button data-section="day" data-i="navDay" aria-pressed="true">Dan</button>
+    <button data-section="trip" data-i="navTrip" aria-pressed="false">Putovanje</button>
+    <button data-section="live" data-i="navLive" aria-pressed="false">Uživo</button>
+    <button data-section="more" data-i="navMore" aria-pressed="false">Ostalo</button>
+  </nav>
   <div class="card">
     <div class="engine"><span id="engineText"></span><div class="bar"><i id="engineBar"></i></div></div>
     <p class="muted" id="engineHint" style="margin:8px 0 0">Prvo otvaranje preuzima Python i karte (nekoliko desetaka MB) i može potrajati minutu. Poslije je brže.</p>
+    <button id="offCheck" class="ghost" data-i="verifyOffline">Provjeri rad bez mreže</button>
+    <p id="offReport" class="muted" aria-live="polite" hidden></p>
     <p class="muted hidden" id="offlineNote" style="margin:8px 0 0"></p>
   </div>
 
-  <div class="card">
+  <div class="card" id="inputCard">
     <h2><span class="step">1</span><span data-i="h1">GPX zapis dana</span></h2>
     <label class="file"><span data-i="pick">Odaberi GPX…</span><input id="gpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple></label>
     <div class="files" id="fileList"></div>
@@ -147,7 +181,18 @@
 
   <div class="card hidden" id="dayCard">
     <div class="head"><h3 id="resort"></h3><div class="muted" id="day"></div></div>
+    <div class="alert311" id="reviewGPS" role="status" hidden></div>
     <div class="tiles" id="tiles"></div>
+    <details class="seriescredit"><summary data-i="seriesSettings">Alpin · Pregled, autor i naslovnica</summary>
+      <label style="display:block;margin:10px 0"><span data-i="seriesAuthor">Autor i izvor GPX-a (po želji)</span>
+        <input type="text" class="txt" id="seriesAuthor" autocomplete="off" maxlength="100" style="width:100%;margin-top:5px">
+      </label>
+      <label><input id="seriesPhoto" type="checkbox" disabled> <span data-i="seriesPhoto">Upotrijebi fotografiju iz odjeljka „Poster s fotografijom”</span></label>
+      <button id="seriesPrev" class="ghost" style="margin-top:10px" data-i="seriesPrev">Pregledaj 4 postera</button>
+      <div id="seriesGrid" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-top:8px"></div>
+    </details>
+    <button class="primary" id="series" data-i="series" disabled>Alpin · Preuzmi 4 postera (ZIP)</button>
+    <div class="msg" id="seriesMsg" aria-live="polite"></div>
     <p class="muted" id="longest" style="margin:10px 0 0"></p>
     <p class="wxline muted" id="wxLine"></p>
     <div class="wxline muted" id="hutLine"></div>
@@ -234,7 +279,7 @@
 
   <div class="card" id="tripCard">
     <h2><span class="step">+</span><span data-i="hTrip">Poster putovanja (više dana)</span></h2>
-    <p class="muted" data-i="tripNote" style="margin:0 0 10px">Odaberi GPX zapise svih dana na istom skijalištu. Svaki dan se analizira zasebno, a poster ih spaja. Isti podaci daju i poster jedne staze kroz sve dane.</p>
+    <p class="muted" data-i="tripNote" style="margin:0 0 10px">Odaberi dane jedne osobe. Za više skijališta dobit ćeš zajedničke zbrojeve i zasebne karte po danima. Na istom skijalištu možeš usporediti i vožnje istom stazom.</p>
     <label class="file"><span data-i="pickTrip">Odaberi GPX zapise…</span><input id="tripGpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple></label>
     <div class="files" id="tripFileList"></div>
     <button class="primary" id="tripAnalyze" data-i="tripAnalyze" disabled>Analiziraj putovanje</button>
@@ -242,10 +287,11 @@
     <div class="hidden" id="tripBody">
       <div class="head" style="margin-top:14px"><h3 id="tripResort"></h3><div class="muted" id="tripPeriod"></div></div>
       <div class="tiles" id="tripTiles"></div>
+      <div id="tripDays"></div>
       <p class="muted hidden" id="tripNotes"></p>
       <h3 class="sub" data-i="subTrip">Poster putovanja</h3>
       <div class="styles" id="tripStyles"></div>
-      <h3 class="sub" data-i="subPiste">Poster jedne staze</h3>
+      <h3 class="sub" id="pisteLabel311" data-i="subPiste">Poster jedne staze</h3>
       <select id="tripPiste" data-aria="piste" aria-label="Staza"></select>
       <div class="styles" id="pisteStyles"></div>
       <div class="row" style="margin-top:14px">
@@ -401,6 +447,12 @@
   // ---------------------------------------------------------------- jezik (hrvatski / engleski)
   const UI = {
     hr: {
+      navDay: 'Dan', navTrip: 'Putovanje', navLive:'Uživo', navMore:'Ostalo',
+      seriesSettings:'Alpin · Pregled, autor i naslovnica',seriesAuthor:'Autor i izvor GPX-a (po želji)',seriesPhoto:'Upotrijebi fotografiju iz odjeljka „Poster s fotografijom”',seriesPrev:'Pregledaj 4 postera',
+      series:'Alpin · Preuzmi 4 postera (ZIP)', verifyOffline:'Provjeri rad bez mreže',
+      offlineFail:'Preglednik ne može provjeriti sve datoteke. Otvori stranicu preko HTTPS-a i pokušaj ponovno.',
+      missingCore:'Python i aplikacija', missingMaps:'karte', missingFonts:'fontovi i grafike',
+      onlineOnly:'Vrijeme i radar traže mrežu.', 
       title: 'SkiKarta – izvještaj i poster',
       diagTitle: 'Dijagnostika', diagNoteTxt: 'Koliko traje svaki korak na ovom uređaju. Snimku zaslona pošalji ako je nešto sporo.', diagCopy: 'Kopiraj', diagCopied: 'Kopirano.',
       diagPage: 'Python radi u stranici', diagWorker: 'Python radi u pozadinskoj niti', diagBoot: 'pokretanje ukupno', diagDevice: 'Uređaj',
@@ -417,7 +469,7 @@
       h3: 'Poster i izvještaj', make: 'Napravi poster', altDay: 'Poster dana', savePng: 'Spremi poster (PNG)',
       zipDay: 'Svi posteri dana (ZIP)', pdf: 'Puni izvještaj spust po spust (PDF)',
       hTrip: 'Poster putovanja (više dana)',
-      tripNote: 'Odaberi GPX zapise svih dana na istom skijalištu. Svaki dan se analizira zasebno, a poster ih spaja. Isti podaci daju i poster jedne staze kroz sve dane.',
+      tripNote: 'Odaberi dane jedne osobe. Za više skijališta dobit ćeš zajedničke zbrojeve i zasebne karte po danima. Na istom skijalištu možeš usporediti i vožnje istom stazom.',
       pickTrip: 'Odaberi GPX zapise…', tripAnalyze: 'Analiziraj putovanje', subTrip: 'Poster putovanja', subPiste: 'Poster jedne staze',
       piste: 'Staza', altTrip: 'Poster putovanja', zipTrip: 'Svi posteri putovanja i staze (ZIP)',
       starting: 'Pokrećem…', loadPy: 'Učitavam Python (1/4)…', startPy: 'Pokrećem Python (2/4)…',
@@ -511,6 +563,12 @@
       napH: 'Krivulja napretka', napNote: 'Dan po dan: brzina na plavim i crvenim stazama, spustovi bez stajanja, stajanje unutar spustova i kilometri.', napMake: 'Nacrtaj krivulju napretka',
     },
     en: {
+      navDay: 'Day', navTrip: 'Trip', navLive:'Live', navMore:'More',
+      seriesSettings:'Alpin · Preview, credit and cover',seriesAuthor:'GPX author and source (optional)',seriesPhoto:'Use the photo attached in the photo poster section',seriesPrev:'Preview 4 posters',
+      series:'Alpin · Download 4 posters (ZIP)', verifyOffline:'Check offline access',
+      offlineFail:'The browser could not check all files. Open the page over HTTPS and try again.',
+      missingCore:'Python and app', missingMaps:'maps', missingFonts:'fonts and images',
+      onlineOnly:'Weather and radar need a connection.', 
       title: 'SkiKarta – report and poster',
       diagTitle: 'Diagnostics', diagNoteTxt: 'How long each step takes on this device. Send a screenshot if something is slow.', diagCopy: 'Copy', diagCopied: 'Copied.',
       diagPage: 'Python runs in the page', diagWorker: 'Python runs in a background thread', diagBoot: 'start-up in total', diagDevice: 'Device',
@@ -527,7 +585,7 @@
       h3: 'Poster and report', make: 'Make poster', altDay: 'Poster of the day', savePng: 'Save poster (PNG)',
       zipDay: 'All posters of the day (ZIP)', pdf: 'Full run-by-run report (PDF)',
       hTrip: 'Trip poster (several days)',
-      tripNote: 'Choose the GPX recordings of all days at the same resort. Each day is analysed separately and the poster combines them. The same data also gives a poster of a single piste across all days.',
+      tripNote: 'Select days for one skier. Different resorts share totals and get individual daily maps. At one resort you can also compare runs on the same piste.',
       pickTrip: 'Choose GPX recordings…', tripAnalyze: 'Analyse the trip', subTrip: 'Trip poster', subPiste: 'Single piste poster',
       piste: 'Piste', altTrip: 'Trip poster', zipTrip: 'All trip and piste posters (ZIP)',
       starting: 'Starting…', loadPy: 'Loading Python (1/4)…', startPy: 'Starting Python (2/4)…',
@@ -636,7 +694,9 @@
   let lastStepInfo = { key: 'starting', vars: null };
   const stepText = () => t(lastStepInfo.key, lastStepInfo.vars);
   function applyLang() {
+    $('seriesGrid').replaceChildren();
     document.documentElement.lang = lang;
+    $('offReport').hidden=true;
     document.querySelectorAll('[data-i]').forEach((el) => { el.textContent = t(el.dataset.i); });
     document.querySelectorAll('[data-alt]').forEach((el) => { el.alt = t(el.dataset.alt); });
     document.querySelectorAll('[data-aria]').forEach((el) => { el.setAttribute('aria-label', t(el.dataset.aria)); });
@@ -967,11 +1027,12 @@ json.dumps(M.trip_analyze(files, _tz))`, { _files: files, _tz: extra.tz || 'Euro
       }
       if (cmd === 'lang') return (await J('import json\njson.dumps(M.switch_lang(_l))', { _l: extra.lang }));
       if (cmd === 'zipBegin') { await X('M.zip_begin(_s)', { _s: extra.scope || null }); return {}; }
+      if (cmd === 'seriesPrev') return J('import json\njson.dumps(M.series_preview(_n,_by,_use))', { _n: extra.n, _by: extra.credit, _use: extra.cover });
       if (cmd === 'zipAdd') {
         if (extra.photo) return (await J('import json\njson.dumps(M.zip_add_photo(_n))', { _n: extra.n }));
         return await (extra.trip
           ? J('import json\njson.dumps(M.zip_add_trip(_k, _n, _p))', { _k: extra.kind, _n: extra.n, _p: extra.piste || '' })
-          : J('import json\njson.dumps(M.zip_add_day(_n))', { _n: extra.n }));
+          : J('import json\njson.dumps(M.zip_add_day(_n,_by,_use))', { _n: extra.n, _by:extra.credit || '', _use:!!extra.cover }));
       }
       if (cmd === 'zipFinish') {
         return await P('M.zip_finish(_s)', { _s: extra.scope });
@@ -1058,6 +1119,9 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
     $('makePoster').disabled = busy || !analyzed;
     $('savePdf').disabled = busy || !analyzed;
     $('zipDay').disabled = busy || !analyzed;
+    $('seriesPrev').disabled = $('seriesAuthor').disabled = $('series').disabled = busy || !analyzed;
+    $('seriesPhoto').disabled = busy || !photoLoaded || !analyzed;
+    if (!photoLoaded) $('seriesPhoto').checked = false;
     $('photo').disabled = busy || !analyzed;
     ['photoMake', 'zipPhoto', 'photoRemove'].forEach((id) => { $(id).disabled = busy || !analyzed || !photoLoaded; });
   };
@@ -1117,6 +1181,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
 
   $('analyze').addEventListener('click', async () => {
     busy = true; analyzed = false; updateButtons(); poster = null;
+    $('seriesGrid').replaceChildren(); $('seriesAuthor').value=''; $('seriesPhoto').checked=false; $('seriesMsg').textContent='';
     $('analyzeMsg').className = 'msg'; $('analyzeMsg').textContent = t('analyzing');
     ['dayCard', 'styleCard', 'outCard', 'preview', 'savePoster', 'photoCard', 'photoPreview', 'photoSave'].forEach((id) => $(id).classList.add('hidden'));
     photoOut = null;
@@ -1157,6 +1222,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
   });
 
   function showDay(info) {
+    $('seriesGrid').replaceChildren();
     pageCache = null; $('dayMap').classList.add('hidden'); $('dayFrame').removeAttribute('srcdoc'); $('showMap').textContent = t('showMap');
     shOut = null; $('shMap').classList.add('hidden'); $('shareBox').open = false; $('chkBox').open = false;
     fillDay(info);
@@ -1179,6 +1245,9 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
   function fillDay(info) {
     $('resort').textContent = info.resort; $('day').textContent = info.day;
     $('tiles').innerHTML = '';
+    $('reviewGPS').hidden = !info.review;
+    $('reviewGPS').textContent = info.review || '';
+    $('seriesMsg').textContent = '';
     info.stats.forEach((s, i) => {
       const t = document.createElement('div'); t.className = 'tile' + (i === 4 ? ' hot' : '');
       const b = document.createElement('b'); b.textContent = s.value; const sp = document.createElement('span'); sp.textContent = s.label;
@@ -1222,7 +1291,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
   function showStyles(list) {
     const box = $('styles'); box.innerHTML = '';
     if (!list.some((s) => s.n === chosen)) chosen = 0;
-    list.forEach((s) => {
+    [...list].sort((a,b) => Number(b.n>=46)-Number(a.n>=46)).forEach((s) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'style' + (s.n === chosen ? ' on' : '') + (s.featured !== false || s.n === chosen ? '' : ' extra hidden'); b.dataset.n = s.n;
       const img = document.createElement('div'); img.className = 'img'; img.textContent = '…';
       const lbl = document.createElement('div'); lbl.className = 'lbl';
@@ -1439,6 +1508,36 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
     await save(z.name, z.bytes, 'application/zip', msgEl);
     if (made < jobs.length) msgEl.textContent += t('zipPartial', { a: made, b: jobs.length });
   }
+  function seriesJobs() {
+    return [46,47,48,49].map(n=>({n,credit:$('seriesAuthor').value.trim(),cover:photoLoaded && $('seriesPhoto').checked}));
+  }
+  for(const a of ['seriesPhoto','seriesAuthor','photo','photoRemove','lang']) {
+    const el=$(a); if(el) el.addEventListener(a==='photoRemove'||a==='lang'?'click':'input',()=>$('seriesGrid').replaceChildren());
+  }
+  $('seriesPrev').addEventListener('click', async () => {
+    if (busy || !analyzed) return;
+    busy = true; updateButtons(); iconQueue.length = 0;
+    const message = $('seriesMsg'), grid = $('seriesGrid'); message.className = 'msg'; grid.replaceChildren();
+    try {
+      for (const job of seriesJobs()) {
+        message.textContent = t('drawingN', { a: job.n-45, b: 4 });
+        const r = await ask('seriesPrev',job);
+        const pic = new Image(); pic.src = 'data:image/jpeg;base64,'+r.jpeg;
+        pic.alt = 'Alpin '+(job.n-45)+'/4'; pic.style.width='100%';
+        grid.appendChild(pic);
+      }
+      message.textContent='';
+    } catch (e) { message.className='msg err'; message.textContent=e.message; }
+    finally { busy=false;updateButtons();iconQueue=shownLeft($('styles'));drawIcons(); }
+  });
+  $('series').addEventListener('click', async () => {
+    if (busy || !analyzed) return;
+    busy = true; updateButtons(); iconQueue.length = 0;
+    const message = $('seriesMsg'); message.className = 'msg';
+    try { await zipAll(seriesJobs(), 'dan', message); }
+    catch (e) { message.className = 'msg err'; message.textContent = e.message; }
+    finally { busy = false; updateButtons(); iconQueue = shownLeft($('styles')); drawIcons(); }
+  });
   $('zipDay').addEventListener('click', async () => {
     busy = true; updateButtons(); $('outMsg').className = 'msg';
     iconQueue.length = 0;
@@ -1557,6 +1656,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
   $('asTrip').addEventListener('click', () => {
     tripFiles = files.slice(); tripFileNames = tripFiles.map((f) => f.name);
     $('tripFileList').textContent = tripFileNames.join(', '); updateTrip();
+    setSection('trip');
     $('tripCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
     if (!$('tripAnalyze').disabled) $('tripAnalyze').click();
   });
@@ -1595,9 +1695,16 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
   function showTrip(info) {
     $('tripResort').textContent = info.resort; $('tripPeriod').textContent = info.period + ' · ' + t('daysN', { n: info.days.length });
     $('tripTiles').innerHTML = '';
+    $('tripDays').replaceChildren();
+    for(const day of info.days){
+      const row=document.createElement('div'), label=document.createElement('span'), n=document.createElement('b');
+      row.className='drow'; label.textContent=day.label+' · '+(day.resort||'');
+      n.textContent=num1(day.km)+' km'; row.append(label,n); $('tripDays').append(row);
+    }
+    ['pisteLabel311','tripPiste','pisteStyles'].forEach(id=>$(id).hidden=!!info.mixed);
     const tot = info.totals;
     [info.altitude === false ? ['—', t('noAlt')] : [int0(tot.descent) + ' m', t('tVert')], [num1(tot.km) + ' km', t('tSki')],
-     [String(tot.runs), t('tRuns')], [num1(tot.max_kmh), t('tTop')]].forEach(([v, l], i) => {
+     [String(tot.runs), t('tRuns')], [tot.max_kmh ? num1(tot.max_kmh) : '—', t('tTop')]].forEach(([v, l], i) => {
       const d = document.createElement('div'); d.className = 'tile' + (i === 3 ? ' hot' : '');
       const b = document.createElement('b'); b.textContent = v; const sp = document.createElement('span'); sp.textContent = l;
       d.append(b, sp); $('tripTiles').append(d);
@@ -2118,6 +2225,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
     } catch (_) {}
   }
   async function chkApply(note) {
+    $('seriesGrid').replaceChildren();
     const out = await ask('dayCorrect', { edits: JSON.stringify(chk.edits), note });
     chk.edits = out.edits; chkSave();
     lastDay = out.summary; fillDay(out.summary); mapStale(); showStyles(out.styles); poster = null;
@@ -2558,6 +2666,31 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
     } finally { busy = false; tripBusy = false; updateButtons(); }
     radarAfterLang();
   }
+  function setSection(target) {
+    const bySection={day:['inputCard','dayCard','styleCard','outCard','photoCard'],
+      trip:['tripCard'],live:['hereCard','radarCard'],more:['pasCard','grpCard']};
+    for (const [section,ids] of Object.entries(bySection)) {
+      for (const id of ids) $(id).classList.toggle('offview',section!==target);
+    }
+    document.querySelectorAll('button[data-section]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.section===target)));
+  }
+  document.querySelectorAll('button[data-section]').forEach(b=>b.addEventListener('click',()=>{
+    setSection(b.dataset.section); window.scrollTo({top:0,behavior:'auto'});
+  }));
+  setSection('day');
+  $('offCheck').addEventListener('click',async()=>{
+    const r=$('offReport'); r.hidden=false; r.textContent='…';
+    try {
+      if (!window.caches || !navigator.serviceWorker) throw Error();
+      const miss=await offlineMissing();
+      const maps=miss.filter(f=>f.includes('paket_r_')),fonts=miss.filter(f=>f.includes('paket_fonti'));
+      const core=miss.length-maps.length-fonts.length;
+      const status=(key,n)=>t(key)+' '+(n?'× '+n:'✓');
+      r.textContent=miss.length?[status('missingCore',core),status('missingMaps',maps.length),status('missingFonts',fonts.length),t('offMissing',{n:miss.length})].join(' · '):t('offOk');
+      if(!await caches.match('paketi.json')) r.textContent=t('offMissing',{n:miss.length});
+      r.textContent+=' '+t('onlineOnly');
+    }catch(_){r.textContent=t('offlineFail');}
+  });
   $('langHr').addEventListener('click', () => setLang('hr'));
   $('langEn').addEventListener('click', () => setLang('en'));
   applyLang();
