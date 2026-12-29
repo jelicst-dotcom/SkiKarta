@@ -56,6 +56,10 @@
   .style.on { grid-column:1 / -1; }
   .style.on .img, .styles.photo .style.on .img { aspect-ratio:auto; height:min(48vh, 560px); }
   .styles.photo .style .img { aspect-ratio:4/5; }
+  .style.winter:not(.on) .img { aspect-ratio:4/5; }
+  .style.winter .img { background-color:#f6eee0; }
+  #p1Show { color:#104441; border:1px solid #d5c398; background:#fff6e3; margin:0 0 12px; }
+  #p1Show[aria-pressed=true] { color:#fff6e3; background:#104441; }
   .styles .allStyles { grid-column:1 / -1; }
   .style .img { aspect-ratio:16/9; background:#e6ebf0 center/contain no-repeat; display:grid; place-items:center; font-size:12px; color:var(--muted); position:relative; }
   .style .img.ex::after { content:attr(data-ex); position:absolute; right:5px; bottom:5px; font-size:10px; line-height:1.4; padding:0 6px; border-radius:8px; background:rgba(0,0,0,.55); color:#fff; }
@@ -143,13 +147,21 @@
   .seriescredit {font-size:13px;margin:10px 0 4px;color:#425870}
   :focus-visible {outline-color:#3266ee!important;}
   #gpxHint {display:block;margin:4px 0 12px;}
+  .paperControls {display:grid;grid-template-columns: minmax(0,1fr) minmax(0,1fr);align-items:center;gap:8px;
+    margin:6px 0;padding:14px;background:#fff7e5;color:#103e39;border-radius:12px;border:1px solid #e3d9bd;}
+  .paperControls label {grid-column:1/-1;font-weight:700;font-size:16px;}
+  .paperControls select {width:100%;margin:0;min-width:0;background:#fffdf6;color:#103e39;}
+  .paperControls button.ghost {background:#123d39;color:#fff4d8;margin:0;}
+  button[data-i=stamps].ghost {color:#fff3d4;background:#123d39;}
+  .style.winter .lbl {color:#103e39;}
+  @media(max-width:580px){ .paperControls {grid-template-columns: minmax(0,1fr);} }
 </style>
 </head>
 <body>
 <header>
   <div class="brand">
     <svg viewBox="0 0 61 31" aria-hidden="true"><path fill="#E5FA38" d="M0 31L18 0H32L14 31Z M20 31L38 0H52L34 31Z M37 31L50 9L61 31Z"/></svg>
-    SkiKarta <small>3.11</small>
+    SkiKarta <small>3.14.0</small>
     <div class="lang" role="group" aria-label="Jezik / Language">
       <button type="button" id="langHr" data-lang="hr">HR</button><button type="button" id="langEn" data-lang="en">EN</button>
     </div>
@@ -213,6 +225,7 @@
   <div class="card hidden" id="styleCard">
     <h2><span class="step">2</span><span data-i="h2">Stil postera</span></h2>
     <p class="muted" data-i="iconsNote" style="margin:0 0 10px">Odmah se vide primjeri; sličice tvog dana zamjenjuju ih jedna po jedna.</p>
+    <button type="button" class="ghost" id="p1Show" data-i="showStamps" aria-pressed="false" aria-controls="styles">P1 · Usporedi šest motiva</button>
     <div class="styles" id="styles"></div>
     <button class="ghost" id="terrainGet" data-i="terrainGet" style="margin-top:10px">Preuzmi teren za Izohipse (stil 42)</button>
     <div class="msg" id="terrainMsg"></div>
@@ -241,10 +254,19 @@
       <div class="preview hidden" id="preview"><img id="posterImg" data-alt="altDay" alt="Poster dana"></div>
       <button class="dark hidden" id="savePoster" data-i="savePng">Spremi poster (PNG)</button>
       <button class="ghost" id="zipDay" data-i="zipDay">Svi posteri dana (ZIP)</button>
+      <button class="ghost" id="dayStamps" data-i="stamps">P1 · Svih šest motiva (ZIP)</button>
+      <div class="paperControls">
+        <label for="dayTheme" data-i="dayLook">A1 · Dnevni list</label>
+        <select id="dayTheme">
+          <option value="0" data-i="cleanSheet">Klasično zaglavlje</option>
+          <option value="1" data-i="theme1">P1 · Gondola</option><option value="2" data-i="theme2">P1 · Zavoj</option><option value="3" data-i="theme3">P1 · Dvosjed</option><option value="4" data-i="theme4">P1 · Planinski dom</option><option value="5" data-i="theme5">P1 · Alpski vlak</option><option value="6" data-i="theme6">P1 · Mjesečina</option>
+        </select>
+        <button class="ghost" id="daySheet" data-i="daySheet">Spremi A1 · Dnevni list (PDF)</button>
+      </div>
       <button class="ghost" id="savePdf" data-i="pdf">Puni izvještaj spust po spust (PDF)</button>
       <button class="ghost" id="savePage" data-i="pageBtn">Cijela stranica dana (HTML)</button>
       <button class="ghost" id="saveVideo" data-i="videoBtn">Animirani dan 9:16 za Instagram (video)</button>
-      <button class="ghost" id="addPassport" data-i="addPas">Dodaj ovaj dan u pasoš skijališta</button>
+      <button class="ghost" id="addPassport" data-i="addPas">Dodaj ovaj dan u putovnicu skijališta</button>
     </div>
     <div class="msg" id="outMsg"></div>
     <details class="extras" id="dayPhotosBox"><summary data-i="dpSum">Fotke na karti dana</summary>
@@ -298,6 +320,15 @@
         <button class="primary" id="tripMake" data-i="make">Napravi poster</button>
         <div class="preview hidden" id="tripPreview"><img id="tripImg" data-alt="altTrip" alt="Poster putovanja"></div>
         <button class="dark hidden" id="tripSave" data-i="savePng">Spremi poster (PNG)</button>
+        <button class="ghost" id="tripStamps" data-i="stamps">P1 · Svih šest motiva (ZIP)</button>
+        <div class="paperControls">
+        <label for="tripTheme" data-i="tripLook">A2 · Putna bilježnica</label>
+        <select id="tripTheme">
+          <option value="0" data-i="cleanSheet">Klasično zaglavlje</option>
+          <option value="1" data-i="theme1">P1 · Gondola</option><option value="2" data-i="theme2">P1 · Zavoj</option><option value="3" data-i="theme3">P1 · Dvosjed</option><option value="4" data-i="theme4">P1 · Planinski dom</option><option value="5" data-i="theme5">P1 · Alpski vlak</option><option value="6" data-i="theme6">P1 · Mjesečina</option>
+        </select>
+        <button class="ghost" id="tripSheet" data-i="tripSheet">Spremi A2 · Putna bilježnica (PDF)</button>
+      </div>
         <button class="ghost" id="zipTrip" data-i="zipTrip">Svi posteri putovanja i staze (ZIP)</button>
       </div>
       <div class="msg" id="tripOutMsg"></div>
@@ -326,11 +357,11 @@
     <div class="pair" style="grid-template-columns:1fr 1fr; margin-top:8px"><button class="ghost" id="mkExport" data-i="mkExport">Izvezi oznake (za Mac)</button><button class="ghost" id="mkClear" data-i="mkClear">Obriši oznake</button></div>
   </div>
   <div class="card" id="pasCard">
-    <h2><span class="step">+</span><span data-i="hPas">Pasoš skijališta</span></h2>
-    <p class="muted" data-i="pasNote" style="margin:0 0 10px">Koliko si staza i žičara skijališta prošao kroz sve dane i godine. Staza je osvojena kad skijaš barem 85 % njezine duljine (zbroj svih dana). Pasoš se pamti samo u ovom pregledniku.</p>
+    <h2><span class="step">+</span><span data-i="hPas">Putovnica skijališta</span></h2>
+    <p class="muted" data-i="pasNote" style="margin:0 0 10px">Koliko si staza i žičara skijališta prošao kroz sve dane i godine. Staza je osvojena kad skijaš barem 85 % njezine duljine (zbroj svih dana). Putovnica se pamti samo u ovom pregledniku.</p>
     <label class="file"><span data-i="pickPas">Dodaj GPX zapise dana…</span><input id="pasGpx" type="file" accept=".gpx,application/gpx+xml,application/xml,text/xml" multiple></label>
     <div class="files" id="pasFileList"></div>
-    <button class="primary" id="pasAdd" data-i="pasAdd" disabled>Dodaj u pasoš</button>
+    <button class="primary" id="pasAdd" data-i="pasAdd" disabled>Dodaj u putovnicu</button>
     <div class="msg" id="pasMsg"></div>
     <div class="hidden" id="pasBody">
       <select id="pasResort" data-aria="pasResortAria" aria-label="Skijalište" style="margin-top:12px"></select>
@@ -340,12 +371,23 @@
       <h3 class="sub" data-i="pasNext">Sljedeći put</h3>
       <ul class="steps muted" id="pasSuggest"></ul>
       <div class="row">
-        <select id="pasStyle" data-aria="pasStyleAria" aria-label="Izgled pasoša">
-          <option value="0" data-i="pasSt0">Pasoš</option><option value="1" data-i="pasSt1">Knjižica žigova</option>
+        <select id="pasStyle" data-aria="pasStyleAria" aria-label="Izgled putovnice">
+          <option value="0" data-i="pasSt0">Putovnica</option><option value="1" data-i="pasSt1">Knjižica žigova</option>
           <option value="2" data-i="pasSt2">Karta osvajanja</option><option value="3" data-i="pasSt3">Emajlirane značke</option>
-          <option value="4" data-i="pasSt4">Prišivci (sva skijališta)</option></select>
-        <button class="primary" id="pasMake" data-i="pasMake">Napravi poster pasoša</button>
-        <div class="preview hidden" id="pasPrev"><img id="pasImg" data-alt="altPas" alt="Pasoš skijališta"></div>
+          <option value="4" data-i="pasSt4">Prišivci (sva skijališta)</option>
+          <option value="5" data-i="pasSt5">P1 · Gondola</option>
+          <option value="6" data-i="pasSt6">P5 · Mozaik</option>
+          <option value="7" data-i="pasSt7">P6 · Neistraženo</option>
+          <option value="8" data-i="pasSt8">P7 · Usporedni tragovi</option>
+          <option value="9" data-i="pasSt9">P1 · Zavoj</option>
+          <option value="10" data-i="pasSt10">P1 · Dvosjed</option>
+          <option value="11" data-i="pasSt11">P1 · Planinski dom</option>
+          <option value="12" data-i="pasSt12">P1 · Alpski vlak</option>
+          <option value="13" data-i="pasSt13">P1 · Mjesečina</option>
+        </select>
+        <button class="ghost" id="passStamps" data-i="stamps">P1 · Svih šest motiva (ZIP)</button>
+        <button class="primary" id="pasMake" data-i="pasMake">Napravi poster putovnice</button>
+        <div class="preview hidden" id="pasPrev"><img id="pasImg" data-alt="altPas" alt="Putovnica skijališta"></div>
         <button class="dark hidden" id="pasSave" data-i="savePng">Spremi poster (PNG)</button>
       </div>
       <h3 class="sub" data-i="seaH">Poster sezone</h3>
@@ -358,12 +400,12 @@
       <div class="preview hidden" id="napPrev"><img id="napImg" data-alt="napH" alt="Krivulja napretka"></div>
       <button class="dark hidden" id="napSave" data-i="savePng">Spremi poster (PNG)</button>
     </div>
-    <details class="extras"><summary data-i="pasCopy">Kopija pasoša</summary>
-      <p class="muted" data-i="pasCopyNote" style="margin:8px 0">Pasoš je samo u ovom pregledniku. Spremi kopiju da ga preneseš na drugi uređaj ili sačuvaš ako brišeš podatke preglednika.</p>
+    <details class="extras"><summary data-i="pasCopy">Kopija putovnice</summary>
+      <p class="muted" data-i="pasCopyNote" style="margin:8px 0">Putovnica je samo u ovom pregledniku. Spremi kopiju da je preneseš na drugi uređaj ili sačuvaš ako brišeš podatke preglednika.</p>
       <div class="row">
-        <button class="ghost" id="pasExport" data-i="pasExport">Spremi kopiju pasoša (JSON)</button>
-        <label class="file"><span data-i="pasImport">Učitaj kopiju pasoša…</span><input id="pasImportFile" type="file" accept=".json,application/json"></label>
-        <button class="ghost" id="pasClear" data-i="pasClear">Obriši pasoš</button>
+        <button class="ghost" id="pasExport" data-i="pasExport">Spremi kopiju putovnice (JSON)</button>
+        <label class="file"><span data-i="pasImport">Učitaj kopiju putovnice…</span><input id="pasImportFile" type="file" accept=".json,application/json"></label>
+        <button class="ghost" id="pasClear" data-i="pasClear">Obriši putovnicu</button>
       </div>
     </details>
     <div class="msg" id="pasOutMsg"></div>
@@ -515,23 +557,23 @@
       rCopied: 'Poveznica je kopirana: pošalji je prijateljima.', rInviteText: 'SkiKarta radar: otvori {url} , upiši svoje ime i preuzmi postavke za OwnTracks.',
       rOnMap: 'Karta ↗', rBatt: 'baterija {n} %', rAcc: '±{n} m', rYou: 'ti', rCodeMade: 'Nova grupa je napravljena. Pošalji poveznicu prijateljima.',
       rFile: 'Otvori datoteku {name} na mobitelu na kojem je OwnTracks.',
-      addPas: 'Dodaj ovaj dan u pasoš skijališta', pasAdded: 'Dan je u pasošu: {resort} ({n} {days}).',
+      addPas: 'Dodaj ovaj dan u putovnicu skijališta', pasAdded: 'Dan je u putovnici: {resort} ({n} {days}).',
       relSum: '3D reljef dana za ispis (STL)',
       relNote: 'Teren oko tvog traga s urezanim tragom dana, za 3D pisač. Teren se preuzima s Mapterhorna (treba internet, nekoliko MB), a model se računa na ovom uređaju.',
       relWAria: 'Veličina modela', relXAria: 'Uvećanje visine', relMake: 'Napravi 3D model', altRel: '3D reljef dana',
       relSave: 'Spremi 3D model (ZIP sa STL-ovima)', relPlan: 'Preuzimam teren ({i}/{n})…', relBuild: 'Računam 3D model…',
       relNet: 'Teren se ne može preuzeti ({why}). Za 3D reljef treba internetska veza.',
       relInfo: 'Model {w} × {h} mm · {tri} trokuta · teren Mapterhorn, piksel oko {px} m. U ZIP-u su teren.stl (sa žlijebom traga), trag.stl (za drugu boju), pregled i upute.',
-      hPas: 'Pasoš skijališta',
-      pasNote: 'Koliko si staza i žičara skijališta prošao kroz sve dane i godine. Staza je osvojena kad skijaš barem 85 % njezine duljine (zbroj svih dana). Pasoš se pamti samo u ovom pregledniku.',
-      pickPas: 'Dodaj GPX zapise dana…', pasAdd: 'Dodaj u pasoš', pasResortAria: 'Skijalište', pasBadges: 'Značke', pasNext: 'Sljedeći put',
-      pasMake: 'Napravi poster pasoša', altPas: 'Pasoš skijališta', pasCopy: 'Kopija pasoša',
-      pasCopyNote: 'Pasoš je samo u ovom pregledniku. Spremi kopiju da ga preneseš na drugi uređaj ili sačuvaš ako brišeš podatke preglednika.',
-      pasExport: 'Spremi kopiju pasoša (JSON)', pasImport: 'Učitaj kopiju pasoša…', pasClear: 'Obriši pasoš',
-      pasEmpty: 'Pasoš je prazan. Dodaj dane iz GPX zapisa ili gumbom „Dodaj ovaj dan u pasoš” nakon analize dana.',
-      pasAdding: 'Analiziram dane za pasoš…', pasDone: 'Dodano dana: {n}.', pasSkipped: ' Preskočeno (nije na skijalištu s kartom): {list}.',
-      pasConfirm: 'Obrisati cijeli pasoš u ovom pregledniku? To se ne može poništiti (osim iz spremljene kopije).',
-      pasCleared: 'Pasoš je obrisan.', pasImported: 'Kopija je učitana: {n} {days} u pasošu.', pasBadFile: 'Datoteka nije kopija pasoša.',
+      hPas: 'Putovnica skijališta',
+      pasNote: 'Koliko si staza i žičara skijališta prošao kroz sve dane i godine. Staza je osvojena kad skijaš barem 85 % njezine duljine (zbroj svih dana). Putovnica se pamti samo u ovom pregledniku.',
+      pickPas: 'Dodaj GPX zapise dana…', pasAdd: 'Dodaj u putovnicu', pasResortAria: 'Skijalište', pasBadges: 'Značke', pasNext: 'Sljedeći put',
+      pasMake: 'Napravi poster putovnice', altPas: 'Putovnica skijališta', pasCopy: 'Kopija putovnice',
+      pasCopyNote: 'Putovnica je samo u ovom pregledniku. Spremi kopiju da je preneseš na drugi uređaj ili sačuvaš ako brišeš podatke preglednika.',
+      pasExport: 'Spremi kopiju putovnice (JSON)', pasImport: 'Učitaj kopiju putovnice…', pasClear: 'Obriši putovnicu',
+      pasEmpty: 'Putovnica je prazna. Dodaj dane iz GPX zapisa ili gumbom „Dodaj ovaj dan u putovnicu” nakon analize dana.',
+      pasAdding: 'Analiziram dane za putovnicu…', pasDone: 'Dodano dana: {n}.', pasSkipped: ' Preskočeno (nije na skijalištu s kartom): {list}.',
+      pasConfirm: 'Obrisati cijelu putovnicu u ovom pregledniku? To se ne može poništiti (osim iz spremljene kopije).',
+      pasCleared: 'Putovnica je obrisana.', pasImported: 'Kopija je učitana: {n} {days} u putovnici.', pasBadFile: 'Datoteka nije kopija putovnice.',
       pasOption: '{name} · {n} {days}', pDone: 'staza osvojeno', pStarted: 'započetih staza', pLifts: 'žičara voženo', pKm: 'km staza skijano',
       pNone: 'Nema prijedloga: sve staze težine koju si skijao su osvojene.',
       hGrp: 'Grupni dan',
@@ -550,7 +592,7 @@
       hereStart: 'Pokaži gdje sam', hereStop: 'Zaustavi', hcLabel: 'Za probu: upiši koordinate (stupnjevi, minute, sekunde ili decimalno)', hcGo: 'Pokaži točku', hcStop: 'Prikazana je upisana točka; GPS je zaustavljen.', mmTitle: 'Moja karta skijališta (privatno)', mmNote: 'Učitaj svoju datoteku karte (.skmap.json) da se položaj prikaže na tvojoj slici skijališta. Slika ostaje samo u ovom pregledniku i nikamo se ne šalje.', mmPick: 'Učitaj kartu skijališta…', mmClear: 'Ukloni kartu', mmNear: 'Moja karta: oko mene', mmAll: 'Moja karta: cijelo skijalište', mmLoaded: 'Karta učitana: {name}. U izborniku iznad odaberi „Moja karta“.', mmBad: 'Datoteka nije ispravna: {why}', mmCleared: 'Karta uklonjena iz ovog preglednika.', mmOut: 'Izvan područja tvoje karte.', mmLine: 'Na karti: {text}', mmGrid: 'Na karti (procjena): {text}', mmNoImg: 'Datoteka nema sliku.', hereViewAria: 'Prikaz', hereNear: 'Oko mene', hereAll: 'Cijelo skijalište',
       hutLoading: 'Dohvaćam kolibe uz staze iz OpenStreetMapa…', hutNone: 'Kolibe uz staze nisu dohvaćene ({why}).', hutCount: 'Kolibe uz staze (OpenStreetMap): {n}, na karti dana.',
       hutLunch: 'Ručak', hutMin: 'min',
-      stylesAll: 'Svi stilovi ({n})', stylesFew: 'Samo istaknuti stilovi', terrainGet: 'Preuzmi teren za Izohipse (stil 42)',
+      showStamps: 'P1 · Usporedi šest motiva', hideStamps: 'Povratak na ostale stilove', stylesAll: 'Svi stilovi ({n})', stylesFew: 'Samo istaknuti stilovi', terrainGet: 'Preuzmi teren za Izohipse (stil 42)',
       terrainOk: 'Teren je preuzet; Izohipse se crtaju.',
       mkTitle: 'Označi trenutak', mkNote: 'Jedan dodir sprema vrijeme i položaj; oznaka se poslije pojavi na karti dana. Pamti se samo u ovom pregledniku.',
       mkView: 'Pogled', mkFall: 'Pad', mkLunch: 'Ručak', mkOther: 'Ostalo', mkExport: 'Izvezi oznake (za Mac)', mkClear: 'Obriši oznake',
@@ -559,7 +601,8 @@
       hereWait: 'Čekam GPS…', hereNoGeo: 'Ovaj preglednik ne daje položaj.', hereDenied: 'Položaj nije dopušten. Dopusti lokaciju za ovu stranicu u postavkama preglednika.',
       hereErr: 'Položaj nije dostupan ({why}).', hereLifts: 'Najbliže donje stanice:', hereOnLift: 'Na žičari:',
       seaH: 'Poster sezone', seaAria: 'Sezona', seaMake: 'Napravi', seaOpt: '{label} · {n} {days}',
-      pasStyleAria: 'Izgled pasoša', pasSt0: 'Pasoš', pasSt1: 'Knjižica žigova', pasSt2: 'Karta osvajanja', pasSt3: 'Emajlirane značke', pasSt4: 'Prišivci (sva skijališta)',
+      "pasSt5": "P1 · Gondola", "pasSt6": "P5 · Mozaik", "pasSt7": "P6 · Neistraženo", "pasSt8": "P7 · Usporedni tragovi", "pasSt9": "P1 · Zavoj", "pasSt10": "P1 · Dvosjed", "pasSt11": "P1 · Planinski dom", "pasSt12": "P1 · Alpski vlak", "pasSt13": "P1 · Mjesečina", "theme1": "P1 · Gondola", "theme2": "P1 · Zavoj", "theme3": "P1 · Dvosjed", "theme4": "P1 · Planinski dom", "theme5": "P1 · Alpski vlak", "theme6": "P1 · Mjesečina", "dayLook": "A1 · Dnevni list", "tripLook": "A2 · Putna bilježnica", "daySheet": "Spremi A1 (PDF)", "tripSheet": "Spremi A2 (PDF)", "cleanSheet": "Klasično zaglavlje", "stamps": "P1 · Svih šest motiva (ZIP)", "stamping": "Izrađujem šest postera…",
+      pasStyleAria: 'Izgled putovnice', pasSt0: 'Putovnica', pasSt1: 'Knjižica žigova', pasSt2: 'Karta osvajanja', pasSt3: 'Emajlirane značke', pasSt4: 'Prišivci (sva skijališta)',
       napH: 'Krivulja napretka', napNote: 'Dan po dan: brzina na plavim i crvenim stazama, spustovi bez stajanja, stajanje unutar spustova i kilometri.', napMake: 'Nacrtaj krivulju napretka',
     },
     en: {
@@ -666,7 +709,7 @@
       hereStart: 'Show where I am', hereStop: 'Stop', hcLabel: 'For testing: enter coordinates (degrees, minutes, seconds or decimal)', hcGo: 'Show point', hcStop: 'Showing the entered point; GPS is stopped.', mmTitle: 'My resort map (private)', mmNote: 'Load your map file (.skmap.json, or a ZIP containing it) to see your position on your own resort image. The image stays in this browser only and is never uploaded.', mmPick: 'Load resort map…', mmClear: 'Remove map', mmNear: 'My map: around me', mmAll: 'My map: whole resort', mmLoaded: 'Map loaded: {name}. Choose “My map” in the menu above.', mmBad: 'The file is not valid: {why}', mmCleared: 'Map removed from this browser.', mmOut: 'Outside the area of your map.', mmLine: 'On the map: {text}', mmGrid: 'On the map (estimate): {text}', mmNoImg: 'The file has no image.', hereViewAria: 'View', hereNear: 'Around me', hereAll: 'Whole resort',
       hutLoading: 'Fetching huts along the pistes from OpenStreetMap…', hutNone: 'Huts along the pistes were not fetched ({why}).', hutCount: 'Huts along the pistes (OpenStreetMap): {n}, on the day map.',
       hutLunch: 'Lunch', hutMin: 'min',
-      stylesAll: 'All styles ({n})', stylesFew: 'Featured styles only', terrainGet: 'Download terrain for Contours (style 42)',
+      showStamps: 'P1 · Compare the six designs', hideStamps: 'Back to other styles', stylesAll: 'All styles ({n})', stylesFew: 'Featured styles only', terrainGet: 'Download terrain for Contours (style 42)',
       terrainOk: 'The terrain is downloaded; Contours are being drawn.',
       mkTitle: 'Mark the moment', mkNote: 'One tap saves the time and position; the mark later shows on the day map. Kept only in this browser.',
       mkView: 'View', mkFall: 'Fall', mkLunch: 'Lunch', mkOther: 'Other', mkExport: 'Export marks (for Mac)', mkClear: 'Delete marks',
@@ -675,6 +718,7 @@
       hereWait: 'Waiting for GPS…', hereNoGeo: 'This browser does not provide a position.', hereDenied: 'Location is not allowed. Allow location for this page in the browser settings.',
       hereErr: 'The position is not available ({why}).', hereLifts: 'Nearest lift bottom stations:', hereOnLift: 'On a lift:',
       seaH: 'Season poster', seaAria: 'Season', seaMake: 'Make', seaOpt: '{label} · {n} {days}',
+      "pasSt5": "P1 · Gondola", "pasSt6": "P5 · Mosaic", "pasSt7": "P6 · Unexplored", "pasSt8": "P7 · Parallel tracks", "pasSt9": "P1 · Carving", "pasSt10": "P1 · Chairlift", "pasSt11": "P1 · Alpine lodge", "pasSt12": "P1 · Alpine train", "pasSt13": "P1 · Moonlight", "theme1": "P1 · Gondola", "theme2": "P1 · Carving", "theme3": "P1 · Chairlift", "theme4": "P1 · Alpine lodge", "theme5": "P1 · Alpine train", "theme6": "P1 · Moonlight", "dayLook": "A1 · Day sheet", "tripLook": "A2 · Trip journal", "daySheet": "Save A1 (PDF)", "tripSheet": "Save A2 (PDF)", "cleanSheet": "Classic header", "stamps": "P1 · All six stamps (ZIP)", "stamping": "Drawing six posters…",
       pasStyleAria: 'Passport look', pasSt0: 'Passport', pasSt1: 'Stamp booklet', pasSt2: 'Conquest map', pasSt3: 'Enamel badges', pasSt4: 'Patches (all resorts)',
       napH: 'Progress curve', napNote: 'Day by day: speed on blue and red pistes, runs without a stop, stopping within runs and kilometres.', napMake: 'Draw the progress curve',
     },
@@ -816,7 +860,7 @@ import skikarta_mobile as M\nM.set_lang(_lang)`);
   }
   // 3.8: osnovni paketi pri pokretanju; karte i profili skijališta te reportlab (PDF) tek kad zatrebaju
   // 3.8.2: fontovi tek za prvi crtež; prevedeni kod (paket_pyc_<verzija>) samo uz istu verziju Pythona
-  const bootPacks = (list) => list.filter((n) => !/^paket_r_/.test(n) && !/^paket_pyc_/.test(n) && n !== 'paket_reportlab.json' && n !== 'paket_fonti.json');
+  const bootPacks = (list) => list.filter((n) => !/^paket_r_/.test(n) && !/^paket_pyc_/.test(n) && n !== 'paket_reportlab.json' && n !== 'paket_fonti.json' && n !== 'paket_marke.json');
   const pycPacks = (list) => list.filter((n) => /^paket_pyc_/.test(n));
   // 3.8: Python u pozadinskoj niti (Web Worker); ako ga preglednik ne podržava, radi u stranici kao prije
   let worker = null, workerResources = [], nextId = 1;
@@ -1045,7 +1089,7 @@ json.dumps(M.trip_analyze(files, _tz))`, { _files: files, _tz: extra.tz || 'Euro
       if (cmd === 'radarMap') return (await J('import json\njson.dumps(M.radar_map(_a, _m, _v))', { _a: extra.answer, _m: extra.me || '', _v: extra.view || 'friends' }));
       if (cmd === 'videoBegin') return (await J('import json\njson.dumps(M.video_begin(_s))', { _s: extra.seconds || 20 }));
       if (cmd === 'videoNext') return (await J('import json\njson.dumps(M.video_next(_c))', { _c: extra.count || 10 }));
-      // 3.6: pasoš, grupni dan, 3D reljef
+      // 3.6: putovnica, grupni dan, 3D reljef
       const pair = (code, vars) => P(code, vars);
       if (cmd === 'passportRecord') return (await J('import json\njson.dumps(M.passport_record())'));
       if (cmd === 'passportClean') return (await J('import json\njson.dumps(M._records(_r))', { _r: extra.records }));
@@ -1056,6 +1100,8 @@ files = [(str(n), bytes(b.to_py())) for n, b in _files]
 json.dumps(M.passport_files(files, _r, _tz))`, { _files: files, _r: extra.records, _tz: extra.tz || 'Europe/Zagreb' }));
       }
       if (cmd === 'passportView') return (await J('import json\njson.dumps(M.passport_view(_r, _s))', { _r: extra.records, _s: extra.slug || '' }));
+      if (cmd === 'sheet') return await pair('M.sheet(_scope, _theme)', { _scope:extra.scope, _theme:extra.theme });
+      if (cmd === 'stamps') return await pair('M.stamps(_scope, _r, _s)', { _scope:extra.scope, _r:extra.records || "[]", _s:extra.slug || "" });
       if (cmd === 'passportPoster') return await pair('M.passport_poster(_r, _s, _n)', { _r: extra.records, _s: extra.slug, _n: extra.style || 0 });
       if (cmd === 'groupAnalyze') {
         const files = extra.files.map((f) => [f.name, new Uint8Array(f.buffer)]);
@@ -1117,6 +1163,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
   var updateButtons = function () {
     $('analyze').disabled = !ready || busy || !files.length;
     $('makePoster').disabled = busy || !analyzed;
+    $('dayStamps').disabled = $('daySheet').disabled = $('dayTheme').disabled = busy || !analyzed;
     $('savePdf').disabled = busy || !analyzed;
     $('zipDay').disabled = busy || !analyzed;
     $('seriesPrev').disabled = $('seriesAuthor').disabled = $('series').disabled = busy || !analyzed;
@@ -1281,18 +1328,36 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
     btn.textContent = label(false);
     btn.addEventListener('click', () => {
       const open = btn.dataset.open !== '1'; btn.dataset.open = open ? '1' : '0';
-      box.querySelectorAll('.style.extra').forEach((b) => b.classList.toggle('hidden', !open));
+      box.querySelectorAll('.style.extra').forEach((b) => b.classList.toggle('hidden', !open && !b.classList.contains('on')));
       btn.textContent = label(open);
       if (open) onOpen();
     });
     box.append(btn);
   }
   const shownLeft = (box) => Array.from(box.querySelectorAll('.style')).filter((b) => !b.classList.contains('hidden') && b.querySelector('.img').textContent === '…').map((b) => +b.dataset.n);
+  function setStampFilter(on) {
+    const filter=$('p1Show'), box=$('styles'), more=box.querySelector('.allStyles');
+    filter.setAttribute('aria-pressed',String(on));
+    filter.dataset.i=on?'hideStamps':'showStamps';
+    filter.textContent=t(filter.dataset.i);
+    if (more) more.classList.toggle('hidden',on);
+    const all=more && more.dataset.open==='1';
+    box.querySelectorAll('.style').forEach((b)=>{
+      const n=+b.dataset.n;
+      const visible=on ? n>=53 && n<=58 : all || !b.classList.contains('extra') || n===chosen;
+      b.classList.toggle('hidden', !visible);
+    });
+  }
+  $('p1Show').addEventListener('click',()=>{
+    setStampFilter($('p1Show').getAttribute('aria-pressed')!=='true');
+    iconQueue=shownLeft($('styles')); drawIcons();
+  });
   function showStyles(list) {
     const box = $('styles'); box.innerHTML = '';
     if (!list.some((s) => s.n === chosen)) chosen = 0;
-    [...list].sort((a,b) => Number(b.n>=46)-Number(a.n>=46)).forEach((s) => {
+    [...list].sort((a,b) => Number(b.n>=50)-Number(a.n>=50) || Number(b.n>=46)-Number(a.n>=46)).forEach((s) => {
       const b = document.createElement('button'); b.type = 'button'; b.className = 'style' + (s.n === chosen ? ' on' : '') + (s.featured !== false || s.n === chosen ? '' : ' extra hidden'); b.dataset.n = s.n;
+      if(s.n>=50) b.classList.add('winter');
       const img = document.createElement('div'); img.className = 'img'; img.textContent = '…';
       const lbl = document.createElement('div'); lbl.className = 'lbl';
       const num = document.createElement('i'); num.textContent = s.n; const nm = document.createElement('span'); nm.textContent = s.name;
@@ -1308,6 +1373,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
       box.append(b);
     });
     moreStyles(box, list, () => { iconQueue = shownLeft(box); drawIcons(); });
+    setStampFilter(false);
     $('styleCard').classList.remove('hidden');
     showExamples(box);
     iconQueue = shownLeft(box);
@@ -1583,6 +1649,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
   function updateTrip() {
     $('tripAnalyze').disabled = !ready || tripBusy || tripFiles.length < 1;   // 3.3: i jedna datoteka s više dana
     $('tripMake').disabled = tripBusy || !tripReady || !tripPick;
+    $('tripStamps').disabled = $('tripSheet').disabled = $('tripTheme').disabled = tripBusy || !tripReady;
     $('zipTrip').disabled = tripBusy || !tripReady;
   }
   const origUpdate = updateButtons;
@@ -1681,6 +1748,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
   });
   function tripTile(kind, s) {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'style'; b.dataset.kind = kind; b.dataset.n = s.n;
+    if (kind==='putovanje' && s.n>=9) b.classList.add('winter');
     const img = document.createElement('div'); img.className = 'img'; img.textContent = '…';
     const lbl = document.createElement('div'); lbl.className = 'lbl'; const nm = document.createElement('span'); nm.textContent = s.name;
     lbl.append(nm); b.append(img, lbl);
@@ -1940,7 +2008,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
     catch (err) { $('relMsg').className = 'msg err'; $('relMsg').textContent = err.message; }
   });
 
-  // ---------------------------------------------------------------- 3.6: pasoš skijališta (u ovom pregledniku)
+  // ---------------------------------------------------------------- 3.6: putovnica skijališta (u ovom pregledniku)
   const PAS_KEY = 'skikarta.pasos';
   const daysWord = (n) => (lang === 'en' ? (n === 1 ? 'day' : 'days') : (n % 10 === 1 && n % 100 !== 11 ? 'dan' : 'dana'));
   let pasFiles = [], pasBusy = false, pasSlug = '', pasOut = null;
@@ -2005,6 +2073,34 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
     } catch (err) { $('outMsg').className = 'msg err'; $('outMsg').textContent = err.message; }
     finally { busy = false; updateButtons(); }
   });
+  $('pasStyle').addEventListener('change', () => {
+    pasOut=null;
+    $('pasPrev').classList.add('hidden'); $('pasSave').classList.add('hidden');
+  });
+  async function winterExport(scope, sheet) {
+    const trip = scope==='trip';
+    if (trip ? tripBusy : busy) return;
+    if (trip) tripBusy=true; else busy=true;
+    updateButtons();
+    const msg=$(trip ? 'tripOutMsg' : (scope==='pass' ? 'pasOutMsg' : 'outMsg'));
+    msg.className='msg'; msg.textContent=t(sheet?'writingPdf':'stamping');
+    try {
+      const o={scope};
+      if (sheet) o.theme=Number($(scope+'Theme').value);
+      if (scope==='pass') { o.records=JSON.stringify(pasLoad()); o.slug=pasSlug; }
+      const r=await ask(sheet?'sheet':'stamps',o);
+      await save(r.name, r.bytes, sheet?'application/pdf':'application/zip',msg);
+    } catch (err) {msg.className='msg err';msg.textContent=err.message;}
+    finally {
+      if (trip) tripBusy=false; else busy=false;
+      updateButtons();
+      if (trip) drawTripIcons(tripToken); else drawIcons();
+    }
+  }
+  for(const scope of ['day','trip','pass']) {
+    $(scope+'Stamps').addEventListener('click',()=>winterExport(scope,false));
+    if(scope!=='pass') $(scope+'Sheet').addEventListener('click',()=>winterExport(scope,true));
+  }
   $('pasMake').addEventListener('click', async () => {
     busy = true; updateButtons(); $('pasOutMsg').className = 'msg'; $('pasOutMsg').textContent = t('drawing');
     try {
@@ -2017,7 +2113,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
   $('pasSave').addEventListener('click', () => pasOut && save(pasOut.name, pasOut.bytes, 'image/png', $('pasOutMsg')));
   $('pasExport').addEventListener('click', () => {
     const body = new TextEncoder().encode(JSON.stringify(pasLoad()));
-    save('SkiKarta_pasos.json', body, 'application/json', $('pasOutMsg'));
+    save(lang === 'en' ? 'SkiKarta_passport.json' : 'SkiKarta_putovnica.json', body, 'application/json', $('pasOutMsg'));
   });
   $('pasImportFile').addEventListener('change', async (e) => {
     const f = (e.target.files || [])[0]; e.target.value = '';
@@ -2137,7 +2233,7 @@ json.dumps(M.terrain_set(tiles))`, { _tiles: tiles }));
     $('relMake').disabled = busy || !analyzed;
     $('terrainGet').disabled = busy || !analyzed;
     $('pasAdd').disabled = !ready || busy || !pasFiles.length;
-    ['pasMake', 'pasExport', 'pasClear', 'napMake'].forEach((id) => { $(id).disabled = busy || !ready; });
+    ['pasMake', 'passStamps', 'pasStyle', 'pasResort', 'pasExport', 'pasClear', 'napMake'].forEach((id) => { $(id).disabled = busy || !ready; });
     $('grpAnalyze').disabled = !ready || busy || grpFiles.length < 2;
     ['grpMake', 'grpDuelMake'].forEach((id) => { $(id).disabled = busy || !grpInfo; });
   };
